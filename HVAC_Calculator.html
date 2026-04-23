@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HVAC Pro: Engineering First Principles Calculator</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e67e22;
+            --success: #27ae60;
+            --bg: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            background-color: var(--bg);
+            color: var(--primary);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .app-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 3px solid var(--secondary);
+            margin-bottom: 30px;
+            padding-bottom: 10px;
+        }
+
+        h1 { margin: 0; color: var(--primary); }
+        p.subtitle { color: #666; margin: 5px 0; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        section {
+            background: #fdfdfd;
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            color: var(--secondary);
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        .results-panel {
+            grid-column: 1 / -1;
+            background: var(--primary);
+            color: white;
+            padding: 25px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            text-align: center;
+        }
+
+        .res-box h3 { margin: 0; font-size: 0.9rem; opacity: 0.8; }
+        .res-box div { font-size: 1.8rem; font-weight: bold; margin: 10px 0; }
+
+        button {
+            grid-column: 1 / -1;
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { background: #219150; }
+
+        .unit { font-size: 0.8rem; color: #888; margin-left: 5px; }
+
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>HVAC Load Estimator</h1>
+        <p class="subtitle">Engineering First Principles (Sensible Load)</p>
+    </header>
+
+    <div class="grid">
+        <section>
+            <h2>🏢 Fabric Conduction</h2>
+            <div class="input-group">
+                <label>Wall Area <span class="unit">(m²)</span></label>
+                <input type="number" id="wallArea" value="100">
+            </div>
+            <div class="input-group">
+                <label>Wall U-Value <span class="unit">(W/m²K)</span></label>
+                <input type="number" id="wallU" value="0.35" step="0.01">
+            </div>
+            <div class="input-group">
+                <label>Roof Area <span class="unit">(m²)</span></label>
+                <input type="number" id="roofArea" value="100">
+            </div>
+            <div class="input-group">
+                <label>Roof U-Value <span class="unit">(W/m²K)</span></label>
+                <input type="number" id="roofU" value="0.25" step="0.01">
+            </div>
+            <div class="input-group">
+                <label>Inside Design Temp <span class="unit">(°C)</span></label>
+                <input type="number" id="ti" value="23">
+            </div>
+            <div class="input-group">
+                <label>Outside Design Temp <span class="unit">(°C)</span></label>
+                <input type="number" id="to" value="35">
+            </div>
+        </section>
+
+        <section>
+            <h2>👥 Internal Heat Gain</h2>
+            <div class="input-group">
+                <label>No. of People</label>
+                <input type="number" id="peopleCount" value="10">
+            </div>
+            <div class="input-group">
+                <label>Heat per Person <span class="unit">(W) - Sensible</span></label>
+                <input type="number" id="peopleHeat" value="75">
+            </div>
+            <div class="input-group">
+                <label>Lighting Power Density <span class="unit">(W/m²)</span></label>
+                <input type="number" id="lightDensity" value="10">
+            </div>
+            <div class="input-group">
+                <label>Equipment Power Density <span class="unit">(W/m²)</span></label>
+                <input type="number" id="equipDensity" value="15">
+            </div>
+            <div class="input-group">
+                <label>Total Floor Area <span class="unit">(m²)</span></label>
+                <input type="number" id="floorArea" value="100">
+            </div>
+        </section>
+
+        <section>
+            <h2>🌬️ Ventilation (Fresh Air)</h2>
+            <div class="input-group">
+                <label>Fresh Air Flow Rate <span class="unit">(L/s per person)</span></label>
+                <input type="number" id="ventRate" value="10">
+            </div>
+            <div class="input-group">
+                <label>Total Flow Rate <span class="unit">(L/s)</span></label>
+                <input type="number" id="totalFlow" readonly style="background:#eee">
+            </div>
+        </section>
+
+        <section>
+            <h2>☀️ Solar Gain (Glass)</h2>
+            <div class="input-group">
+                <label>Glass Area <span class="unit">(m²)</span></label>
+                <input type="number" id="glassArea" value="20">
+            </div>
+            <div class="input-group">
+                <label>Glass U-Value <span class="unit">(W/m²K)</span></label>
+                <input type="number" id="glassU" value="1.8">
+            </div>
+            <div class="input-group">
+                <label>Solar Heat Gain Coeff (SHGC)</label>
+                <input type="number" id="shgc" value="0.4" step="0.1">
+            </div>
+            <div class="input-group">
+                <label>Solar Irradiance <span class="unit">(W/m²)</span></label>
+                <input type="number" id="irradiance" value="500">
+            </div>
+        </section>
+
+        <button onclick="calculateLoad()">RUN CALCULATION</button>
+
+        <div class="results-panel">
+            <div class="res-box">
+                <h3>Total Sensible Load</h3>
+                <div id="totalLoad">0.00</div>
+                <span>Watts (W)</span>
+            </div>
+            <div class="res-box">
+                <h3>In Kilowatts</h3>
+                <div id="totalKW">0.00</div>
+                <span>kW</span>
+            </div>
+            <div class="res-box" style="color: var(--accent);">
+                <h3>Chiller Sizing (RT)</h3>
+                <div id="totalRT">0.00</div>
+                <span>Tons of Refrigeration</span>
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top: 20px; font-size: 0.8rem; color: #666;">
+        *Calculations based on Sensible Heat Gain only. Latent (moisture) loads should be added separately based on psychrometric analysis. 1 RT = 3.517 kW.
+    </div>
+</div>
+
+<script>
+    function calculateLoad() {
+        // Delta T
+        const Ti = parseFloat(document.getElementById('ti').value);
+        const To = parseFloat(document.getElementById('to').value);
+        const dT = To - Ti;
+
+        // 1. Fabric Conduction
+        const wallLoss = parseFloat(document.getElementById('wallArea').value) * parseFloat(document.getElementById('wallU').value) * dT;
+        const roofLoss = parseFloat(document.getElementById('roofArea').value) * parseFloat(document.getElementById('roofU').value) * dT;
+        const glassCond = parseFloat(document.getElementById('glassArea').value) * parseFloat(document.getElementById('glassU').value) * dT;
+
+        // 2. Solar Gain
+        const solarGain = parseFloat(document.getElementById('glassArea').value) * parseFloat(document.getElementById('shgc').value) * parseFloat(document.getElementById('irradiance').value);
+
+        // 3. Internal Gains
+        const area = parseFloat(document.getElementById('floorArea').value);
+        const peopleGain = parseFloat(document.getElementById('peopleCount').value) * parseFloat(document.getElementById('peopleHeat').value);
+        const lightGain = area * parseFloat(document.getElementById('lightDensity').value);
+        const equipGain = area * parseFloat(document.getElementById('equipDensity').value);
+
+        // 4. Ventilation Sensible
+        const flowRate = parseFloat(document.getElementById('peopleCount').value) * parseFloat(document.getElementById('ventRate').value);
+        document.getElementById('totalFlow').value = flowRate;
+        const ventGain = 1.23 * flowRate * dT; // 1.23 is density (1.2) * cp (1.02) air constant
+
+        // Sum Total
+        const totalW = wallLoss + roofLoss + glassCond + solarGain + peopleGain + lightGain + equipGain + ventGain;
+        const totalKW = totalW / 1000;
+        const totalRT = totalKW / 3.517;
+
+        // Display
+        document.getElementById('totalLoad').innerText = totalW.toLocaleString(undefined, {maximumFractionDigits: 0});
+        document.getElementById('totalKW').innerText = totalKW.toFixed(2);
+        document.getElementById('totalRT').innerText = totalRT.toFixed(2);
+    }
+</script>
+
+</body>
+</html>
